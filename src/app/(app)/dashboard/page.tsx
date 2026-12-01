@@ -46,7 +46,7 @@ export default async function Dashboard() {
     [
       "Work in Progress",
       tasks.filter((t) =>
-        ["acknowledged", "accepted", "in_progress"].includes(t.status),
+        ["accepted", "in_progress"].includes(t.status),
       ).length,
     ],
     ["On hold", tasks.filter((t) => t.status === "on_hold").length],

@@ -181,7 +181,6 @@ export default async function Reports({
               <option value="">All</option>
               {[
                 "assigned",
-                "acknowledged",
                 "accepted",
                 "in_progress",
                 "pending_verification",

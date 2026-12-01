@@ -13,7 +13,7 @@ const requestSchema = z.object({
 });
 
 const finishedStatuses = ["completed", "closed", "cancelled"];
-const openStatuses = ["draft", "assigned", "acknowledged", "accepted", "scheduled", "in_progress", "on_hold", "blocked", "pending_information", "pending_verification", "rework_required", "reopened"];
+const openStatuses = ["draft", "assigned", "accepted", "scheduled", "in_progress", "on_hold", "blocked", "pending_information", "pending_verification", "rework_required", "reopened"];
 const formatTaskDeadline = (value: string) =>
   new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
   else if (/completed|finished|done/.test(message)) filtered = filtered.filter((task) => finishedStatuses.includes(task.status));
   else if (/closed/.test(message)) filtered = filtered.filter((task) => task.status === "closed");
   else if (/on hold|held/.test(message)) filtered = filtered.filter((task) => task.status === "on_hold");
-  else if (/progress|working|wip/.test(message)) filtered = filtered.filter((task) => ["acknowledged", "accepted", "in_progress", "rework_required", "reopened"].includes(task.status));
+  else if (/progress|working|wip/.test(message)) filtered = filtered.filter((task) => ["accepted", "in_progress", "rework_required", "reopened"].includes(task.status));
   else if (/open|pending|active/.test(message)) filtered = filtered.filter((task) => openStatuses.includes(task.status));
   if (/critical|urgent/.test(message)) filtered = filtered.filter((task) => ["critical", "high"].includes(task.priority));
   else if (/\bhigh\b/.test(message)) filtered = filtered.filter((task) => task.priority === "high");

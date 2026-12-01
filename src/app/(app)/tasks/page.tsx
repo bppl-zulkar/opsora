@@ -101,7 +101,6 @@ export default async function Tasks({
       .not("status", "in", "(closed,cancelled)");
   else if (view === "wip")
     query = query.in("status", [
-      "acknowledged",
       "accepted",
       "in_progress",
       "rework_required",
@@ -189,7 +188,6 @@ export default async function Tasks({
               <option value="">All statuses</option>
               {[
                 "assigned",
-                "acknowledged",
                 "accepted",
                 "in_progress",
                 "pending_verification",

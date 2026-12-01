@@ -2089,6 +2089,23 @@ a {
   border-radius: 999px;
   padding: 0.1rem 0.5rem;
 }
+.kanban-column .kanban-card {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--kanban-accent) 22%, #e7e7ec);
+  background: linear-gradient(135deg, #fff 58%, color-mix(in srgb, var(--kanban-soft) 72%, #fff));
+}
+.kanban-column .kanban-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--kanban-accent);
+  content: "";
+}
+.kanban-column .kanban-card:hover {
+  border-color: color-mix(in srgb, var(--kanban-accent) 48%, #ddd);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--kanban-accent) 14%, transparent);
+}
 .kanban-card {
   display: flex;
   flex-direction: column;
@@ -3771,6 +3788,322 @@ a > i {
 [data-theme="dark"] .kanban-card footer .priority-normal { color: #b9c9e8; background: #263348; }
 [data-theme="dark"] .kanban-card footer .priority-high,
 [data-theme="dark"] .kanban-card footer .priority-critical { color: #ffb4ae; background: #4b292b; }
+
+/* Task board status groups */
+.kanban-column {
+  --kanban-accent: #5f3bd4;
+  --kanban-soft: #f0ecff;
+  --kanban-border: #d9d0f7;
+  border-top: 4px solid var(--kanban-accent);
+  background: linear-gradient(180deg, var(--kanban-soft) 0, #f5f5f8 105px);
+}
+.kanban-column-assigned { --kanban-accent: #3976d8; --kanban-soft: #eaf2ff; --kanban-border: #c9dcfb; }
+.kanban-column-wip { --kanban-accent: #d88916; --kanban-soft: #fff5df; --kanban-border: #f2d69d; }
+.kanban-column-on_hold { --kanban-accent: #d14c62; --kanban-soft: #fff0f2; --kanban-border: #f1c6ce; }
+.kanban-column-completed { --kanban-accent: #24865d; --kanban-soft: #e9f8f1; --kanban-border: #bfe4d3; }
+.kanban-column > header span {
+  color: var(--kanban-accent);
+  border-color: var(--kanban-border);
+  background: var(--kanban-soft);
+}
+.kanban-card-list,
+.kanban-more-cards { display: grid; gap: .7rem; }
+.kanban-more { margin-top: .15rem; }
+.kanban-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 42px;
+  padding: .55rem .75rem;
+  border: 1px solid var(--kanban-border);
+  border-radius: 11px;
+  color: var(--kanban-accent);
+  background: var(--kanban-soft);
+  cursor: pointer;
+  font-size: .8rem;
+  font-weight: 750;
+  list-style: none;
+  transition: filter .18s ease, transform .18s ease;
+}
+.kanban-more > summary::-webkit-details-marker { display: none; }
+.kanban-more > summary:hover { filter: brightness(.98); transform: translateY(-1px); }
+.kanban-more > summary i { font-size: 1.05rem; transition: transform .18s ease; }
+.kanban-more[open] > summary { margin-bottom: .7rem; }
+.kanban-more[open] > summary i { transform: rotate(180deg); }
+.kanban-show-less { display: none; }
+.kanban-more[open] .kanban-show-more { display: none; }
+.kanban-more[open] .kanban-show-less { display: inline; }
+[data-theme="dark"] .kanban-column {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--kanban-accent) 15%, #131620) 0, #131620 105px);
+}
+[data-theme="dark"] .kanban-column > header span,
+[data-theme="dark"] .kanban-more > summary {
+  color: color-mix(in srgb, var(--kanban-accent) 55%, white);
+  border-color: color-mix(in srgb, var(--kanban-accent) 48%, #373d50);
+  background: color-mix(in srgb, var(--kanban-accent) 18%, #202431);
+}
+[data-theme="dark"] .kanban-column .kanban-card {
+  border-color: color-mix(in srgb, var(--kanban-accent) 28%, #3a4052);
+  background: linear-gradient(135deg, #202431 58%, color-mix(in srgb, var(--kanban-accent) 13%, #202431));
+}
+
+/* Interactive board cards */
+.kanban-column .kanban-card {
+  height: 196px;
+  min-height: 196px;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  perspective: 1100px;
+}
+.kanban-column .kanban-card::before { content: none; }
+.kanban-column .kanban-card:hover,
+.kanban-column .kanban-card:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  transform: none;
+}
+.kanban-card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .58s cubic-bezier(.2, .72, .25, 1);
+}
+.kanban-card:hover .kanban-card-inner,
+.kanban-card:focus-visible .kanban-card-inner { transform: rotateY(180deg); }
+.kanban-card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: .9rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--kanban-accent) 26%, #e5e7eb);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff 54%, color-mix(in srgb, var(--kanban-soft) 78%, #fff));
+  box-shadow: 0 6px 16px rgba(31, 32, 42, .07);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.kanban-card-face::after {
+  position: absolute;
+  right: -36px;
+  bottom: -52px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kanban-accent) 10%, transparent);
+  content: "";
+  pointer-events: none;
+}
+.kanban-card-front { border-left: 4px solid var(--kanban-accent); }
+.kanban-card-back {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--kanban-accent) 72%, #fff);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--kanban-accent) 88%, #20223a), var(--kanban-accent));
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--kanban-accent) 28%, transparent);
+  transform: rotateY(180deg);
+}
+.kanban-card-topline,
+.kanban-card-back-heading,
+.kanban-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+}
+.kanban-card-topline small { color: color-mix(in srgb, var(--kanban-accent) 72%, #64748b); font-weight: 700; }
+.kanban-card-topline > i { color: var(--kanban-accent); font-size: 1.05rem; }
+.kanban-card-front > strong {
+  display: -webkit-box;
+  margin-top: .55rem;
+  overflow: hidden;
+  color: var(--text);
+  font-size: .93rem;
+  line-height: 1.38;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kanban-owner { display: flex; align-items: center; gap: .35rem; margin-top: .5rem; color: var(--muted); font-size: .78rem; }
+.kanban-card-front footer { margin-top: auto; }
+.kanban-flip-hint { margin-top: .48rem; color: var(--kanban-accent); font-size: .68rem; font-weight: 700; }
+.kanban-card-back-heading { font-size: .7rem; font-weight: 800; letter-spacing: .055em; text-transform: uppercase; }
+.kanban-card-back > strong { margin-top: .35rem; color: #fff; font-size: .86rem; line-height: 1.3; }
+.kanban-card-description {
+  display: -webkit-box;
+  margin-top: .4rem;
+  overflow: hidden;
+  color: rgba(255,255,255,.84);
+  font-size: .72rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kanban-progress-label { margin-top: auto; color: rgba(255,255,255,.86); font-size: .7rem; }
+.kanban-progress-label strong { color: #fff; }
+.kanban-progress-track { display: block; height: 5px; margin-top: .3rem; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.24); }
+.kanban-progress-track > span { display: block; height: 100%; border-radius: inherit; background: #fff; }
+.kanban-card-open { margin-top: .55rem; color: #fff; font-size: .72rem; font-weight: 800; }
+[data-theme="dark"] .kanban-card-face {
+  border-color: color-mix(in srgb, var(--kanban-accent) 34%, #3a4052);
+  background: linear-gradient(145deg, #202431 54%, color-mix(in srgb, var(--kanban-accent) 15%, #202431));
+}
+[data-theme="dark"] .kanban-card-back {
+  color: #fff;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--kanban-accent) 72%, #181b28), color-mix(in srgb, var(--kanban-accent) 86%, #11131d));
+}
+[data-theme="dark"] .kanban-card-front > strong { color: #f4f5fa; }
+@media (hover: none) {
+  .kanban-card:hover .kanban-card-inner { transform: none; }
+  .kanban-card-back { display: none; }
+  .kanban-flip-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kanban-card-inner { transition-duration: .01ms; }
+}
+
+/* Calendar status palette */
+.calendar-event {
+  position: relative;
+  padding: .42rem .5rem;
+  border: 1px solid transparent;
+  border-left-width: 4px;
+  border-radius: 8px;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.calendar-event:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(36, 39, 58, .12); }
+.calendar-event.calendar-status-assigned { color: #215aa8; border-color: #bcd3f5; border-left-color: #3976d8; background: #eaf2ff; }
+.calendar-event.calendar-status-wip { color: #915b0b; border-color: #f0d293; border-left-color: #d88916; background: #fff4dc; }
+.calendar-event.calendar-status-pending { color: #7441bb; border-color: #d8c4f4; border-left-color: #8b54d4; background: #f4ecff; }
+.calendar-event.calendar-status-hold { color: #a9344b; border-color: #efc0c8; border-left-color: #d14c62; background: #ffedf0; }
+.calendar-event.calendar-status-completed { color: #176c49; border-color: #b9dfce; border-left-color: #24865d; background: #e7f7ef; }
+.calendar-event.calendar-status-assigned span,
+.calendar-event.calendar-status-wip span,
+.calendar-event.calendar-status-pending span,
+.calendar-event.calendar-status-hold span,
+.calendar-event.calendar-status-completed span { color: inherit; opacity: .78; }
+.calendar-day.today { background: linear-gradient(180deg, #f8f5ff, #fff 65%); box-shadow: inset 0 0 0 2px rgba(95, 59, 212, .16); }
+.agenda-item { border-left: 4px solid transparent; }
+.agenda-item.calendar-status-assigned { border-left-color: #3976d8; }
+.agenda-item.calendar-status-wip { border-left-color: #d88916; }
+.agenda-item.calendar-status-pending { border-left-color: #8b54d4; }
+.agenda-item.calendar-status-hold { border-left-color: #d14c62; }
+.agenda-item.calendar-status-completed { border-left-color: #24865d; }
+.calendar-status-badge-assigned { color: #215aa8; background: #eaf2ff; }
+.calendar-status-badge-wip { color: #915b0b; background: #fff4dc; }
+.calendar-status-badge-pending { color: #7441bb; background: #f4ecff; }
+.calendar-status-badge-hold { color: #a9344b; background: #ffedf0; }
+.calendar-status-badge-completed { color: #176c49; background: #e7f7ef; }
+[data-theme="dark"] .calendar-event.calendar-status-assigned { color: #b9d5ff; border-color: #31517d; background: #1c304c; }
+[data-theme="dark"] .calendar-event.calendar-status-wip { color: #ffd58c; border-color: #725521; background: #3d301b; }
+[data-theme="dark"] .calendar-event.calendar-status-pending { color: #dec5ff; border-color: #594078; background: #352747; }
+[data-theme="dark"] .calendar-event.calendar-status-hold { color: #ffbcc7; border-color: #743b46; background: #45252c; }
+[data-theme="dark"] .calendar-event.calendar-status-completed { color: #a5e6c8; border-color: #31664f; background: #1d3b30; }
+[data-theme="dark"] .calendar-day.today { background: linear-gradient(180deg, #252238, var(--surface) 70%); }
+.calendar-date {
+  position: relative;
+  color: inherit;
+  border-radius: 50%;
+  transition: color .16s ease, background .16s ease, transform .16s ease;
+}
+.calendar-date:hover { color: var(--brand); background: #eee9ff; transform: translateY(-1px); }
+.calendar-date-count {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--brand);
+  font-size: .58rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.calendar-day.selected {
+  position: relative;
+  background: linear-gradient(155deg, #faf8ff, #f3efff);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 42%, transparent);
+}
+.calendar-day.selected .calendar-date { color: #fff; background: var(--brand); }
+.selected-day-tasks { scroll-margin-top: 88px; overflow: hidden; }
+.selected-day-tasks > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(120deg, #faf8ff, #f2edff);
+}
+.selected-day-tasks h2 { margin: .15rem 0 0; font-size: 1.15rem; }
+.selected-day-count {
+  padding: .42rem .72rem;
+  border-radius: 999px;
+  color: #5f3bd4;
+  background: #e9e1ff;
+  font-size: .75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.selected-day-task-list { display: grid; gap: .7rem; padding: 1rem; }
+.selected-day-task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .85rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid #3976d8;
+  border-radius: 12px;
+  color: inherit;
+  background: var(--surface);
+  box-shadow: 0 4px 13px rgba(31,32,42,.05);
+  transition: transform .17s ease, box-shadow .17s ease, border-color .17s ease;
+}
+.selected-day-task:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(31,32,42,.1); }
+.selected-day-task.calendar-status-wip { border-left-color: #d88916; }
+.selected-day-task.calendar-status-pending { border-left-color: #8b54d4; }
+.selected-day-task.calendar-status-hold { border-left-color: #d14c62; }
+.selected-day-task.calendar-status-completed { border-left-color: #24865d; }
+.selected-day-task-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--brand);
+  font-size: 1.05rem;
+}
+.selected-day-task-content { display: flex; min-width: 0; flex-direction: column; gap: .14rem; }
+.selected-day-task-content small { color: var(--muted); font-weight: 700; }
+.selected-day-task-content strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selected-day-task-content > span { color: var(--muted); font-size: .75rem; }
+.selected-day-empty { display: grid; place-items: center; gap: .35rem; padding: 2.5rem; color: var(--muted); text-align: center; }
+.selected-day-empty i { color: var(--brand); font-size: 2rem; }
+.selected-day-empty strong { color: var(--text); }
+[data-theme="dark"] .calendar-date-count { border-color: var(--surface); }
+[data-theme="dark"] .calendar-date:hover { background: #342b51; }
+[data-theme="dark"] .calendar-day.selected { background: linear-gradient(155deg, #242033, #1d1a29); }
+[data-theme="dark"] .selected-day-tasks > header { background: linear-gradient(120deg, #242132, #2e2743); }
+[data-theme="dark"] .selected-day-count { color: #ded2ff; background: #41345f; }
+@media (max-width: 575px) {
+  .selected-day-task { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .selected-day-task > .status { grid-column: 2 / -1; justify-self: start; }
+  .selected-day-task > .ri-arrow-right-s-line { grid-column: 3; grid-row: 1; }
+}
 
 @media (max-width: 575px) {
   .page-heading > .btn,

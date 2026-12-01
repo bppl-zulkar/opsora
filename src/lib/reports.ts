@@ -12,9 +12,7 @@ const safe = (value: unknown) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const person = (value: any) => value?.full_name ?? "—";
 const visibleLifecycle = (history: TaskRow[]) =>
-  history.filter(
-    (event) => !["acknowledged", "accepted"].includes(event.new_status),
-  );
+  history.filter((event) => event.new_status !== "accepted");
 export async function taskExcel(tasks: TaskRow[], title = "Task report") {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Opsora";
@@ -156,7 +154,7 @@ export async function individualTaskExcel(
     lifecycle.addRow({
       timestamp: event.created_at ? formatIST(event.created_at) : "—",
       user: person(event.actor),
-      previous: ["acknowledged", "accepted"].includes(event.previous_status)
+      previous: event.previous_status === "accepted"
         ? "Assigned"
         : formatWorkStatus(event.previous_status ?? "created"),
       next: formatWorkStatus(event.new_status),
@@ -696,7 +694,7 @@ export async function individualTaskPdf(
   for (const event of displayedHistory)
     drawRow(
       formatIST(event.created_at),
-      `${event.actor?.full_name ?? "System"}: ${["acknowledged", "accepted"].includes(event.previous_status) ? "Assigned" : formatWorkStatus(event.previous_status ?? "created")} -> ${formatWorkStatus(event.new_status)}${event.remarks ? ` | ${event.remarks}` : ""}`,
+      `${event.actor?.full_name ?? "System"}: ${event.previous_status === "accepted" ? "Assigned" : formatWorkStatus(event.previous_status ?? "created")} -> ${formatWorkStatus(event.new_status)}${event.remarks ? ` | ${event.remarks}` : ""}`,
     );
 
   drawSection("Evidence and attachments");

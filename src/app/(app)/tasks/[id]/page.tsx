@@ -49,7 +49,6 @@ export default async function Task({
   const reachedStatuses = new Set(history.map((event) => event.new_status));
   const lifecycle = [
     { label: "Assigned", detail: "Work assigned", reached: true, active: ["assigned"].includes(t.status) },
-    { label: "Acknowledged", detail: "Owner confirmed", reached: reachedStatuses.has("acknowledged") || !["assigned"].includes(t.status), active: ["acknowledged", "accepted"].includes(t.status) },
     { label: "Work in progress", detail: "Execution underway", reached: ["in_progress", "on_hold", "pending_verification", "closed", "completed"].some((status) => reachedStatuses.has(status) || t.status === status), active: ["in_progress", "on_hold", "rework_required", "reopened"].includes(t.status) },
     { label: "Submitted", detail: "Awaiting verification", reached: ["pending_verification", "closed", "completed"].some((status) => reachedStatuses.has(status) || t.status === status), active: t.status === "pending_verification" },
     { label: "Verified", detail: "Creator approved", reached: ["closed", "completed"].includes(t.status), active: ["closed", "completed"].includes(t.status) },
@@ -75,7 +74,7 @@ export default async function Task({
   const canApprove = t.created_by === userId;
   const canDelete = t.created_by === userId || isAdmin;
   const nextActions: Array<[string, string]> = [];
-  if (["assigned", "acknowledged", "accepted"].includes(t.status) && isOwner)
+  if (["assigned", "accepted"].includes(t.status) && isOwner)
     nextActions.push(["start_wip", "Start Work in Progress"]);
   if (t.status === "in_progress" && isOwner) {
     nextActions.push(["complete", "Mark completed"]);

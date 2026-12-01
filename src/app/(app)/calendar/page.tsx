@@ -8,13 +8,22 @@ import {
   format,
   isSameMonth,
   isToday,
+  isValid,
   parse,
+  parseISO,
   startOfMonth,
   startOfWeek,
   subMonths,
 } from "date-fns";
 import { formatIST, formatWorkStatus } from "@/lib/format";
-type Search = { month?: string; status?: string; assignee?: string };
+type Search = { month?: string; status?: string; assignee?: string; day?: string };
+const calendarStatusClass = (status: string) => {
+  if (["completed", "closed"].includes(status)) return "completed";
+  if (status === "pending_verification") return "pending";
+  if (["in_progress", "accepted", "rework_required", "reopened"].includes(status)) return "wip";
+  if (["on_hold", "blocked", "pending_information"].includes(status)) return "hold";
+  return "assigned";
+};
 export default async function Calendar({
   searchParams,
 }: {
@@ -39,7 +48,7 @@ export default async function Calendar({
     .gte("current_deadline", gridStart.toISOString())
     .lte("current_deadline", gridEnd.toISOString())
     .is("deleted_at", null)
-    .order("current_deadline");
+    .order("created_at", { ascending: false });
   if (!isAdmin) query = query.or(ownTaskFilter(userId));
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.assignee) query = query.eq("primary_owner_id", filters.assignee);
@@ -57,12 +66,29 @@ export default async function Calendar({
     const key = format(new Date(task.current_deadline), "yyyy-MM-dd");
     byDay.set(key, [...(byDay.get(key) ?? []), task]);
   }
+  const requestedDay = filters.day ? parseISO(filters.day) : null;
+  const selectedDay =
+    requestedDay && isValid(requestedDay) ? requestedDay : null;
+  const selectedDayKey = selectedDay
+    ? format(selectedDay, "yyyy-MM-dd")
+    : null;
+  const selectedDayTasks = selectedDayKey
+    ? (byDay.get(selectedDayKey) ?? [])
+    : [];
   const params = (value: string) => {
     const q = new URLSearchParams();
     q.set("month", value);
     if (filters.status) q.set("status", filters.status);
     if (filters.assignee) q.set("assignee", filters.assignee);
     return `/calendar?${q}`;
+  };
+  const dayHref = (day: Date) => {
+    const q = new URLSearchParams();
+    q.set("month", current);
+    q.set("day", format(day, "yyyy-MM-dd"));
+    if (filters.status) q.set("status", filters.status);
+    if (filters.assignee) q.set("assignee", filters.assignee);
+    return `/calendar?${q}#selected-day-tasks`;
   };
   return (
     <main className="page">
@@ -110,7 +136,6 @@ export default async function Calendar({
               <option value="">All statuses</option>
               {[
                 "assigned",
-                "acknowledged",
                 "accepted",
                 "scheduled",
                 "in_progress",
@@ -155,10 +180,19 @@ export default async function Calendar({
             const dayTasks = byDay.get(format(day, "yyyy-MM-dd")) ?? [];
             return (
               <div
-                className={`calendar-day ${!isSameMonth(day, month) ? "outside" : ""} ${isToday(day) ? "today" : ""}`}
+                className={`calendar-day ${!isSameMonth(day, month) ? "outside" : ""} ${isToday(day) ? "today" : ""} ${selectedDayKey === format(day, "yyyy-MM-dd") ? "selected" : ""}`}
                 key={day.toISOString()}
               >
-                <div className="calendar-date">{format(day, "d")}</div>
+                <Link
+                  className="calendar-date"
+                  href={dayHref(day)}
+                  aria-label={`Show tasks for ${format(day, "d MMMM yyyy")}`}
+                >
+                  {format(day, "d")}
+                  {dayTasks.length > 0 && (
+                    <span className="calendar-date-count">{dayTasks.length}</span>
+                  )}
+                </Link>
                 <div className="calendar-events">
                   {dayTasks.slice(0, 4).map((task) => {
                     const overdue =
@@ -169,7 +203,7 @@ export default async function Calendar({
                     return (
                       <Link
                         href={`/tasks/${task.id}`}
-                        className={`calendar-event priority-${task.priority} ${overdue ? "overdue" : ""}`}
+                        className={`calendar-event calendar-status-${calendarStatusClass(task.status)} ${overdue ? "overdue" : ""}`}
                         key={task.id}
                         title={`${task.reference} · ${task.title}`}
                       >
@@ -191,6 +225,59 @@ export default async function Calendar({
           })}
         </div>
       </section>
+      {selectedDay && (
+        <section
+          className="panel selected-day-tasks mt-3"
+          id="selected-day-tasks"
+        >
+          <header>
+            <div>
+              <span className="dashboard-card-kicker">Selected date</span>
+              <h2>{format(selectedDay, "EEEE, d MMMM yyyy")}</h2>
+            </div>
+            <span className="selected-day-count">
+              {selectedDayTasks.length} task
+              {selectedDayTasks.length === 1 ? "" : "s"}
+            </span>
+          </header>
+          <div className="selected-day-task-list">
+            {selectedDayTasks.map((task) => (
+              <Link
+                href={`/tasks/${task.id}`}
+                className={`selected-day-task calendar-status-${calendarStatusClass(task.status)}`}
+                key={task.id}
+              >
+                <span className="selected-day-task-icon">
+                  <i className="ri-task-line" aria-hidden="true" />
+                </span>
+                <span className="selected-day-task-content">
+                  <small>{task.reference}</small>
+                  <strong>{task.title}</strong>
+                  <span>
+                    {(task.owner as unknown as { full_name?: string })
+                      ?.full_name ?? "Unassigned"}
+                    {" · "}
+                    {format(new Date(task.current_deadline), "h:mm a")}
+                  </span>
+                </span>
+                <span
+                  className={`status calendar-status-badge-${calendarStatusClass(task.status)}`}
+                >
+                  {formatWorkStatus(task.status)}
+                </span>
+                <i className="ri-arrow-right-s-line" aria-hidden="true" />
+              </Link>
+            ))}
+            {!selectedDayTasks.length && (
+              <div className="selected-day-empty">
+                <i className="ri-calendar-check-line" aria-hidden="true" />
+                <strong>No tasks on this date</strong>
+                <span>Select another date to view its scheduled tasks.</span>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       <section className="calendar-agenda panel mt-3">
         <div className="p-3 border-bottom">
           <h2 className="h5 mb-0">Monthly agenda</h2>
@@ -198,7 +285,7 @@ export default async function Calendar({
         {(tasks ?? []).map((task) => (
           <Link
             href={`/tasks/${task.id}`}
-            className="agenda-item"
+            className={`agenda-item calendar-status-${calendarStatusClass(task.status)}`}
             key={task.id}
           >
             <div className="agenda-date">
@@ -214,7 +301,9 @@ export default async function Calendar({
                 · {formatIST(task.current_deadline)}
               </small>
             </div>
-            <span className="status">{formatWorkStatus(task.status)}</span>
+            <span className={`status calendar-status-badge-${calendarStatusClass(task.status)}`}>
+              {formatWorkStatus(task.status)}
+            </span>
           </Link>
         ))}
         {!tasks?.length && (

@@ -34,7 +34,7 @@ export async function transitionTask(fd: FormData) {
   const approvalAction = task.created_by === user.id;
   const allowed =
     (action === "start_wip" &&
-      ["assigned", "acknowledged", "accepted"].includes(task.status) &&
+      ["assigned", "accepted"].includes(task.status) &&
       ownerAction) ||
     (action === "complete" && task.status === "in_progress" && ownerAction) ||
     (action === "hold" && task.status === "in_progress" && ownerAction) ||
@@ -54,11 +54,7 @@ export async function transitionTask(fd: FormData) {
   }
   const transitions =
     action === "start_wip"
-      ? task.status === "assigned"
-        ? ["acknowledged", "accepted", "in_progress"]
-        : task.status === "acknowledged"
-          ? ["accepted", "in_progress"]
-          : ["in_progress"]
+      ? ["in_progress"]
         : action === "complete"
           ? ["pending_verification"]
           : action === "hold"

@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   let query = s
     .from("tasks")
     .select(
-      "id,reference,title,description,status,priority,progress_percentage,created_at,current_deadline,acknowledged_at,started_at,completion_submitted_at,closed_at,creator:profiles!tasks_created_by_fkey(full_name,employee_id),owner:profiles!tasks_primary_owner_id_fkey(full_name,employee_id),department:departments!tasks_assigned_department_id_fkey(name)",
+      "id,reference,title,description,status,priority,progress_percentage,created_at,current_deadline,started_at,completion_submitted_at,closed_at,creator:profiles!tasks_created_by_fkey(full_name,employee_id),owner:profiles!tasks_primary_owner_id_fkey(full_name,employee_id),department:departments!tasks_assigned_department_id_fkey(name)",
     )
     .is("deleted_at", null)
     .order(dateField, { ascending: false })
