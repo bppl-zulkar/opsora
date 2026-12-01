@@ -8,28 +8,34 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { writeAudit } from "@/lib/audit";
 import { redirect } from "next/navigation";
 export async function transitionTask(fd: FormData) {
-  const id = z.string().uuid().parse(fd.get("id")),
-    action = z
-      .enum([
-        "start_wip",
-        "complete",
-        "hold",
-        "resume",
-        "approve",
-      ])
-      .parse(fd.get("action")),
-    remarks = z.string().trim().min(3).max(2000).parse(fd.get("remarks"));
+  const input = z
+    .object({
+      id: z.string().uuid(),
+      action: z
+        .enum(["start_wip", "complete", "hold", "resume", "approve"]),
+      remarks: z.string().trim().min(3).max(2000),
+    })
+    .safeParse({
+      id: fd.get("id"),
+      action: fd.get("action"),
+      remarks: fd.get("remarks"),
+    });
+  if (!input.success)
+    return {
+      error: "Check the status and enter at least 3 characters of remarks",
+    };
+  const { id, action, remarks } = input.data;
   const s = await createClient();
   const {
     data: { user },
   } = await s.auth.getUser();
-  if (!user) throw new Error("Authentication required");
+  if (!user) return { error: "Authentication required" };
   const { data: task } = await s
     .from("tasks")
     .select("title,status,created_by,primary_owner_id,approver_id")
     .eq("id", id)
     .single();
-  if (!task) throw new Error("Task is unavailable");
+  if (!task) return { error: "Task is unavailable" };
   const ownerAction = task.primary_owner_id === user.id;
   const approvalAction = task.created_by === user.id;
   const allowed =
@@ -42,15 +48,19 @@ export async function transitionTask(fd: FormData) {
     (action === "approve" &&
       task.status === "pending_verification" &&
       approvalAction);
-  if (!allowed) throw new Error("This work update is no longer available");
+  if (!allowed) return { error: "This work update is no longer available" };
   if (action === "complete") {
     const { count, error: checklistError } = await createAdminClient()
       .from("task_checklist_items")
       .select("id", { count: "exact", head: true })
       .eq("task_id", id)
       .eq("completed", false);
-    if (checklistError) throw new Error("Unable to verify the task checklist");
-    if (count) throw new Error(`Complete all ${count} remaining checklist item${count === 1 ? "" : "s"} before submitting the task`);
+    if (checklistError)
+      return { error: "Unable to verify the task checklist" };
+    if (count)
+      return {
+        error: `Complete all ${count} remaining checklist item${count === 1 ? "" : "s"} before submitting the task`,
+      };
   }
   const transitions =
     action === "start_wip"
@@ -63,12 +73,38 @@ export async function transitionTask(fd: FormData) {
               ? ["in_progress"]
               : ["closed"];
   for (const [index, status] of transitions.entries()) {
-    const { error } = await s.rpc("transition_task", {
+    let { error } = await s.rpc("transition_task", {
       p_task_id: id,
       p_new_status: status,
       p_remarks: index === transitions.length - 1 ? remarks : null,
     });
-    if (error) throw new Error(error.message);
+    // Databases created before the acknowledgement-step removal require the
+    // legacy assigned -> accepted hop before work can start. Keep submissions
+    // working while that migration is rolled out.
+    if (
+      error &&
+      action === "start_wip" &&
+      task.status === "assigned" &&
+      status === "in_progress" &&
+      error.message.includes("Invalid lifecycle transition")
+    ) {
+      const legacy = await s.rpc("transition_task", {
+        p_task_id: id,
+        p_new_status: "accepted",
+        p_remarks: null,
+      });
+      if (!legacy.error) {
+        ({ error } = await s.rpc("transition_task", {
+          p_task_id: id,
+          p_new_status: "in_progress",
+          p_remarks: remarks,
+        }));
+      }
+    }
+    if (error) {
+      console.error("Task transition failed", error);
+      return { error: "Unable to update the task status. Please try again." };
+    }
   }
   const automaticProgress = action === "approve" ? 100 : action === "complete" ? 90 : action === "start_wip" || action === "resume" ? 30 : null;
   if (automaticProgress !== null) {
@@ -76,7 +112,7 @@ export async function transitionTask(fd: FormData) {
       .from("tasks")
       .update({ progress_percentage: automaticProgress, updated_at: new Date().toISOString() })
       .eq("id", id);
-    if (progressError) throw new Error("Task status changed, but progress could not be updated");
+    if (progressError) return { error: "Task status changed, but progress could not be updated" };
   }
   const visibleStatus =
     action === "start_wip" || action === "resume"
@@ -98,6 +134,7 @@ export async function transitionTask(fd: FormData) {
   revalidatePath("/dashboard");
   revalidatePath("/board");
   revalidatePath("/tasks");
+  return { error: null };
 }
 
 const checklistUpdate = z.object({

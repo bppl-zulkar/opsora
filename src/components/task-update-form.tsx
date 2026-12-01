@@ -89,14 +89,18 @@ export function TaskUpdateForm({
       update.set("id", taskId);
       update.set("action", action);
       update.set("remarks", remarks);
-      await transitionTask(update);
+      const result = await transitionTask(update);
+      if (result.error) {
+        setMessage(result.error);
+        return;
+      }
       formRef.current?.reset();
-      setBusy(false);
       router.refresh();
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Task update failed",
       );
+    } finally {
       setBusy(false);
     }
   }
