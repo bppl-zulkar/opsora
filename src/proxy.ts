@@ -31,6 +31,7 @@ export async function proxy(request: NextRequest) {
     "/offline",
     "/api/health",
     "/api/branding",
+    "/api/cron/deadline-notifications",
   ];
   if (
     !user &&

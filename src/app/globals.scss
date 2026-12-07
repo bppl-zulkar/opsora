@@ -1075,6 +1075,14 @@ body {
 .voice-assistant-input .is-listening { color:#fff; background:#e3425c; animation:assistant-listen 1s infinite alternate; }
 @keyframes assistant-listen { to{box-shadow:0 0 0 6px rgba(227,66,92,.14)} }
 .assistant-privacy { padding:0 1rem .8rem; color:var(--muted); text-align:center; font-size:.65rem; }
+.assistant-support-form { display:grid; gap:.55rem; margin:.65rem 1rem .8rem; padding:.8rem; border:1px solid rgba(var(--brand-rgb),.22); border-radius:16px; background:var(--surface); box-shadow:0 7px 22px rgba(35,30,67,.08); }
+.assistant-support-heading { display:flex; align-items:center; justify-content:space-between; color:var(--text); font-size:.82rem; font-weight:800; }
+.assistant-support-heading span { display:flex; align-items:center; gap:.4rem; }
+.assistant-support-heading span i { color:var(--brand); font-size:1.1rem; }
+.assistant-support-heading button { display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:9px; color:var(--muted); background:var(--surface-2); }
+.assistant-support-form input,.assistant-support-form textarea { width:100%; padding:.68rem .75rem; border:1px solid var(--line); border-radius:10px; color:var(--text); background:var(--surface); outline:none; font:inherit; font-size:.82rem; resize:vertical; }
+.assistant-support-form input:focus,.assistant-support-form textarea:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(var(--brand-rgb),.1); }
+.assistant-support-form .btn { display:flex; align-items:center; justify-content:center; gap:.4rem; min-height:42px; }
 
 /* Task checklists */
 .task-section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.15rem; }
@@ -2016,8 +2024,23 @@ a {
   border-left-color: #22c55e;
 }
 .calendar-event.overdue {
-  box-shadow: inset 0 0 0 1px #ef4444;
+  color:#7f1026;
+  border-color:#ff6b81;
+  border-left-color:#e3133b;
+  background:linear-gradient(115deg,#fff0f3,#ffd8df,#fff0f3);
+  background-size:220% 100%;
+  box-shadow:0 0 0 1px rgba(227,19,59,.2),0 0 16px rgba(227,19,59,.22);
+  animation:overdue-electric-pulse 1.35s ease-in-out infinite,overdue-electric-sweep 2.6s linear infinite;
 }
+.calendar-event.overdue::after { content:"⚡"; position:absolute; top:2px; right:4px; color:#f0a000; font-size:.8rem; filter:drop-shadow(0 0 4px #ffcf40); animation:overdue-thunder .7s steps(2,end) infinite; }
+.task-overdue-electric { position:relative; background:linear-gradient(105deg,rgba(255,235,239,.72),rgba(255,255,255,.95),rgba(255,220,227,.72)); background-size:240% 100%; animation:overdue-electric-sweep 2.8s linear infinite; box-shadow:inset 4px 0 #e3133b; }
+.overdue-deadline-badge { display:inline-flex; align-items:center; gap:.25rem; padding:.28rem .48rem; border:1px solid #ff9aaa; border-radius:999px; color:#a20f2c; background:#fff0f3; font-weight:800; box-shadow:0 0 12px rgba(227,19,59,.2); animation:overdue-electric-pulse 1.35s ease-in-out infinite; }
+.overdue-deadline-badge i { color:#e9a400; filter:drop-shadow(0 0 4px #ffd24d); }
+@keyframes overdue-electric-pulse { 0%,100%{filter:brightness(1);box-shadow:0 0 0 1px rgba(227,19,59,.15),0 0 8px rgba(227,19,59,.12)} 45%{filter:brightness(1.12);box-shadow:0 0 0 2px rgba(227,19,59,.35),0 0 20px rgba(227,19,59,.34)} 52%{filter:brightness(.96)} 60%{filter:brightness(1.12)} }
+@keyframes overdue-electric-sweep { to{background-position:-220% 0} }
+@keyframes overdue-thunder { 0%,65%{opacity:1;transform:scale(1) rotate(-8deg)} 66%,100%{opacity:.4;transform:scale(.82) rotate(6deg)} }
+[data-theme="dark"] .task-overdue-electric { background:linear-gradient(105deg,rgba(91,24,39,.65),rgba(35,29,38,.92),rgba(113,28,47,.65)); background-size:240% 100%; }
+[data-theme="dark"] .overdue-deadline-badge { color:#ffbdc8; border-color:#7e3443; background:#47242c; }
 .calendar-more {
   font-size: 0.72rem;
   color: #64748b;
@@ -4100,9 +4123,21 @@ a > i {
 [data-theme="dark"] .selected-day-tasks > header { background: linear-gradient(120deg, #242132, #2e2743); }
 [data-theme="dark"] .selected-day-count { color: #ded2ff; background: #41345f; }
 @media (max-width: 575px) {
+  .calendar-agenda { display:block; margin-top:0 !important; overflow:hidden; }
+  .calendar-agenda > .border-bottom { position:sticky; top:0; z-index:2; background:var(--surface); }
+  .agenda-item { display:grid; grid-template-columns:48px minmax(0,1fr); gap:.75rem; padding:.85rem; }
+  .agenda-date { width:48px; height:52px; }
+  .agenda-item .flex-grow-1 { min-width:0; }
+  .agenda-item .flex-grow-1 > strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .calendar-toolbar .btn-group { display:grid; grid-template-columns:48px 1fr 48px; width:100%; }
+  .assistant-support-form { margin:.55rem .7rem .7rem; }
   .selected-day-task { grid-template-columns: auto minmax(0, 1fr) auto; }
   .selected-day-task > .status { grid-column: 2 / -1; justify-self: start; }
   .selected-day-task > .ri-arrow-right-s-line { grid-column: 3; grid-row: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-event.overdue,.task-overdue-electric,.overdue-deadline-badge,.calendar-event.overdue::after { animation:none; }
 }
 
 @media (max-width: 575px) {

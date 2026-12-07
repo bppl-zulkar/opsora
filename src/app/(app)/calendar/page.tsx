@@ -244,7 +244,7 @@ export default async function Calendar({
             {selectedDayTasks.map((task) => (
               <Link
                 href={`/tasks/${task.id}`}
-                className={`selected-day-task calendar-status-${calendarStatusClass(task.status)}`}
+                className={`selected-day-task calendar-status-${calendarStatusClass(task.status)} ${new Date(task.current_deadline) < new Date() && !["closed", "completed", "cancelled"].includes(task.status) ? "task-overdue-electric" : ""}`}
                 key={task.id}
               >
                 <span className="selected-day-task-icon">
@@ -285,7 +285,7 @@ export default async function Calendar({
         {(tasks ?? []).map((task) => (
           <Link
             href={`/tasks/${task.id}`}
-            className={`agenda-item calendar-status-${calendarStatusClass(task.status)}`}
+            className={`agenda-item calendar-status-${calendarStatusClass(task.status)} ${new Date(task.current_deadline) < new Date() && !["closed", "completed", "cancelled"].includes(task.status) ? "task-overdue-electric" : ""}`}
             key={task.id}
           >
             <div className="agenda-date">

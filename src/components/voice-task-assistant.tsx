@@ -35,6 +35,9 @@ export function VoiceTaskAssistant({ userName }: { userName: string }) {
     text: `Hello, ${userName}. I’m your Opsora assistant. Ask me about your tasks, or say “Hey Opsora” before your question.`,
   }]);
   const [input, setInput] = useState("");
+  const [supportMode, setSupportMode] = useState(false);
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -179,6 +182,17 @@ export function VoiceTaskAssistant({ userName }: { userName: string }) {
   async function ask(question: string, spokenText = question) {
     const clean = question.trim();
     if (!clean || busyRef.current) return;
+    if (/\b(?:technical support|tech support|support team|technical help|report (?:an? )?(?:issue|bug)|need help with opsora)\b/i.test(clean)) {
+      recognitionRef.current?.stop();
+      voiceModeRef.current = false;
+      setListening(false);
+      setSupportMode(true);
+      setSupportSubject((current) => current || "Technical support request");
+      if (clean.length > 35) setSupportMessage(clean);
+      setInput("");
+      setMessages((current) => [...current, { role: "user", text: spokenText.trim() }, { role: "assistant", text: "I’ve opened Technical Support. Describe the issue below and I’ll email it securely to support@cubixtop.com using your organization’s configured mail service." }]);
+      return;
+    }
     recognitionRef.current?.stop();
     setListening(false);
     setLiveTranscript("");
@@ -388,6 +402,25 @@ export function VoiceTaskAssistant({ userName }: { userName: string }) {
 
   function submit(event: FormEvent) { event.preventDefault(); void ask(input); }
 
+  async function submitSupport(event: FormEvent) {
+    event.preventDefault();
+    if (busyRef.current || supportSubject.trim().length < 3 || supportMessage.trim().length < 10) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/support", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject: supportSubject, message: supportMessage }) });
+      const data = await response.json() as { answer?: string; error?: string };
+      const answer = data.answer ?? data.error ?? "The support request could not be sent.";
+      setMessages((current) => [...current, { role: "user", text: `Support: ${supportSubject}` }, { role: "assistant", text: answer }]);
+      if (response.ok) { setSupportMode(false); setSupportSubject(""); setSupportMessage(""); }
+    } catch {
+      setMessages((current) => [...current, { role: "assistant", text: "I lost the connection before the support request could be sent. Please try again." }]);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
     <div className={`voice-assistant${open ? " is-open" : ""}${fullScreen ? " is-fullscreen" : ""}`}>
       {open && (
@@ -450,13 +483,22 @@ export function VoiceTaskAssistant({ userName }: { userName: string }) {
             <div ref={endRef} />
           </div>
           <div className="assistant-suggestions">
-            {["My open tasks", "What is overdue?", "Tasks completed by me"].map((prompt) => <button type="button" onClick={() => void ask(prompt)} disabled={busy} key={prompt}>{prompt}</button>)}
+            {["My open tasks", "What is overdue?", "Tasks completed by me", "Technical support"].map((prompt) => <button type="button" onClick={() => void ask(prompt)} disabled={busy} key={prompt}>{prompt}</button>)}
           </div>
-          <form onSubmit={submit} className="voice-assistant-input">
-            <button type="button" className={listening ? "is-listening" : ""} onClick={toggleVoice} aria-label={listening ? "Stop listening" : "Ask with microphone"}><i className={listening ? "ri-stop-circle-line" : "ri-mic-line"} /></button>
-            <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask about tasks in English…" aria-label="Message assistant" autoComplete="off" enterKeyHint="send" />
-            <button type="submit" disabled={busy || !input.trim()} aria-label="Send message"><i className="ri-send-plane-2-fill" /></button>
-          </form>
+          {supportMode ? (
+            <form onSubmit={submitSupport} className="assistant-support-form">
+              <div className="assistant-support-heading"><span><i className="ri-customer-service-2-line" /> Technical Support</span><button type="button" onClick={() => setSupportMode(false)} aria-label="Close support form"><i className="ri-close-line" /></button></div>
+              <input value={supportSubject} onChange={(event) => setSupportSubject(event.target.value)} placeholder="Short issue title" maxLength={120} required />
+              <textarea value={supportMessage} onChange={(event) => setSupportMessage(event.target.value)} placeholder="Describe what happened, what you expected, and any error shown…" rows={4} maxLength={5000} required />
+              <button className="btn btn-primary" type="submit" disabled={busy || supportSubject.trim().length < 3 || supportMessage.trim().length < 10}><i className="ri-mail-send-line" /> {busy ? "Sending…" : "Email support"}</button>
+            </form>
+          ) : (
+            <form onSubmit={submit} className="voice-assistant-input">
+              <button type="button" className={listening ? "is-listening" : ""} onClick={toggleVoice} aria-label={listening ? "Stop listening" : "Ask with microphone"}><i className={listening ? "ri-stop-circle-line" : "ri-mic-line"} /></button>
+              <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask about tasks or technical support…" aria-label="Message assistant" autoComplete="off" enterKeyHint="send" />
+              <button type="submit" disabled={busy || !input.trim()} aria-label="Send message"><i className="ri-send-plane-2-fill" /></button>
+            </form>
+          )}
           <small className="assistant-privacy"><i className="ri-shield-check-line" /> Answers follow your existing task permissions</small>
         </section>
       )}

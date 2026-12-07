@@ -14,6 +14,67 @@ type EmailAttachment = {
   cid?: string;
 };
 
+export async function sendConfiguredEmail(input: {
+  organizationId: string;
+  recipients: string[];
+  subject: string;
+  text: string;
+  html?: string;
+  replyTo?: string;
+}) {
+  const admin = createAdminClient();
+  const { data: config } = await admin
+    .from("organization_communication_settings")
+    .select("*")
+    .eq("organization_id", input.organizationId)
+    .maybeSingle();
+  const recipients = [...new Set(input.recipients.map((value) => value.trim()).filter(Boolean))];
+  if (!config?.email_enabled || !config.email_from_address || !recipients.length) {
+    throw new Error("Email is not configured for this organization.");
+  }
+  if (config.email_provider === "resend" && config.encrypted_resend_api_key) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${decryptSecret(config.encrypted_resend_api_key)}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: `${config.email_from_name} <${config.email_from_address}>`,
+        to: recipients,
+        reply_to: input.replyTo || config.email_reply_to || undefined,
+        subject: input.subject,
+        text: input.text,
+        html: input.html,
+      }),
+    });
+    if (!response.ok) throw new Error(`Email provider rejected the request (${response.status}).`);
+    return;
+  }
+  if (config.email_provider === "smtp" && config.encrypted_smtp_password) {
+    const transport = nodemailer.createTransport({
+      host: config.smtp_host,
+      port: config.smtp_port,
+      secure: config.smtp_secure,
+      requireTLS: !config.smtp_secure,
+      auth: { user: config.smtp_user, pass: decryptSecret(config.encrypted_smtp_password) },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 30000,
+    });
+    await transport.sendMail({
+      from: { name: config.email_from_name, address: config.email_from_address },
+      to: recipients,
+      replyTo: input.replyTo || config.email_reply_to || undefined,
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+    });
+    return;
+  }
+  throw new Error("The configured email provider is incomplete.");
+}
+
 export async function dispatchCommunication(input: {
   organizationId: string;
   userIds: string[];

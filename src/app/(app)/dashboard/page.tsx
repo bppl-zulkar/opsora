@@ -20,6 +20,9 @@ export default async function Dashboard() {
   const { data } = await taskQuery;
   const tasks = data ?? [];
   const recentTasks = tasks.slice(0, 8);
+  const isOverdue = (task: (typeof tasks)[number]) =>
+    new Date(task.current_deadline) < new Date() &&
+    !["closed", "completed", "cancelled"].includes(task.status);
   const open = tasks.filter(
       (t) => !["completed", "closed", "cancelled"].includes(t.status),
     ).length,
@@ -184,7 +187,7 @@ export default async function Dashboard() {
             </thead>
             <tbody>
               {recentTasks.map((t) => (
-              <tr key={t.id}>
+              <tr key={t.id} className={isOverdue(t) ? "task-overdue-electric" : ""}>
                   <td data-label="Reference">
                     <Link href={`/tasks/${t.id}`}>{t.reference}</Link>
                   </td>
@@ -203,7 +206,7 @@ export default async function Dashboard() {
                       {t.priority}
                     </span>
                   </td>
-                  <td data-label="Deadline">{formatIST(t.current_deadline)}</td>
+                  <td data-label="Deadline"><span className={isOverdue(t) ? "overdue-deadline-badge" : ""}>{isOverdue(t) && <i className="ri-flashlight-fill" aria-hidden="true" />} {formatIST(t.current_deadline)}</span></td>
                   <td data-label="Progress" style={{ minWidth: 130 }}>
                     <div className="progress" style={{ height: 6 }}>
                       <div
