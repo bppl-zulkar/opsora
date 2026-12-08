@@ -12,4 +12,4 @@ reports/tmp/
 *.pem
 *.key
 supabase/*
-
+docs/*
